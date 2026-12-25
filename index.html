@@ -234,6 +234,7 @@ var state = {
     cfg: { address: '192.168.1.1', user: 'admin', model: 'dsl224', hasPassword: false },
     router: { model: '', firmware: '' },
     devices: [],
+    devicesNote: '',
     blocked: {},
     ssid: '',
     link: null,
@@ -562,9 +563,12 @@ function tile(screen, title, sub, icon) {
 function screenDevices() {
     if (!state.connected) return needRouter();
     var h = '<div class="card"><div class="row between"><span class="value">الأجهزة المتصلة</span><span class="meta">' + state.devices.length + ' جهاز · ' + blockedCount() + ' محجوب</span></div>';
-    if (state.busy) h += '<p class="meta">بيقرا من الراوتر…</p>';
+    if (state.busy) h += '<p class="meta">بيدور على الأجهزة في صفحات الراوتر…</p>';
     if (!state.devices.length && !state.busy) {
-        h += '<div class="empty">' + artRouter(116) + '<b>مفيش أجهزة ظاهرة</b><span>اضغط تحديث. لو لسه مفيش، الراوتر ممكن يكون مش بيعرض القايمة على الصفحة دي.</span></div>';
+        h += '<div class="empty">' + artRouter(116) + '<b>مفيش أجهزة ظاهرة</b><span>'
+            + (state.devicesNote ? esc(state.devicesNote)
+                : 'اضغط تحديث. التطبيق بيدور على أي ماك أدريس في صفحات الراوتر، ولو ملقاش بيقولك فتح إيه.')
+            + '</span></div>';
     }
     for (var i = 0; i < state.devices.length; i++) {
         var d = state.devices[i];
@@ -576,6 +580,7 @@ function screenDevices() {
             + '<span class="part"><span class="badge' + (isBlocked ? ' blocked' : '') + '"><span class="dot"></span>' + (isBlocked ? 'محجوب' : 'متصل') + '</span></span>'
             + '<span class="part"><bdi class="mono">' + esc(d.ip) + '</bdi></span>'
             + '<span class="part"><bdi class="mono">' + esc(d.mac) + '</bdi></span>'
+            + (d.state && d.state !== (isBlocked ? 'محجوب' : 'متصل') ? '<span class="part">' + esc(d.state) + '</span>' : '')
             + (d.last ? '<span class="part">آخر ظهور ' + esc(d.last) + '</span>' : '')
             + '</span></span>';
         h += '<button class="btn mini ' + (isBlocked ? 'ghost' : 'danger-ghost') + '" onclick="askBlock(\'' + d.mac + '\',' + isBlocked + ')">' + (isBlocked ? 'فك الحجب' : 'احجب') + '</button>';
@@ -717,8 +722,10 @@ function loadDevices() {
         state.busy = false;
         if (res.ok && res.devices) {
             state.devices = res.devices;
-            if (res.message) toast(res.message, true);
+            state.devicesNote = res.message || '';
+            if (res.message) toast('الأجهزة مش ظاهرة — شوف التفاصيل في الشاشة', true);
         } else {
+            state.devicesNote = res.message || '';
             toast(res.message || 'مش قادر أقرا الأجهزة', true);
         }
         render();
